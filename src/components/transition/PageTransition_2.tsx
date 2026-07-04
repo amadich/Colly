@@ -14,8 +14,8 @@ interface PageTransitionProps {
 export default function PageTransition2({
   onCenter,
   onComplete,
-  bgCharSrc = "/assets/images/cat_hero_1.webp", // fallback default
-  fgCharSrc = "/assets/images/cat_hero_1.webp", // fallback default
+  bgCharSrc = "/assets/images/1_0000.webp", // fallback default
+  fgCharSrc = "/assets/images/1_0000.webp", // fallback default
 }: PageTransitionProps) {
   const [isExiting, setIsExiting] = useState(false);
 
@@ -179,8 +179,8 @@ export default function PageTransition2({
                 <Image
                   src={fgCharSrc}
                   alt="Primary Foreground Character"
-                  width={320}
-                  height={320}
+                  width={360}
+                  height={360}
                   priority
                   className="w-auto h-auto object-contain object-center drop-shadow-[0_25px_35px_rgba(0,0,0,0.5)]"
                   draggable={false}
