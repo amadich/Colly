@@ -77,6 +77,12 @@ Instead of feeling isolated or lost, Colly helps students find their "tribe" —
 
 ---
 
+## 🎬 Colly — Project Demo
+
+Watch Colly in action:
+
+https://github.com/user-attachments/assets/815880e7-20ec-4a48-9592-816fb23528b6
+
 ## 🤝 Contributing
 
 Contributions are welcome!
