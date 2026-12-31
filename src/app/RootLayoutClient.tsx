@@ -7,7 +7,7 @@ import AudioProvider from "@/components/providers/AudioProvider";
 import PageTransition2 from "@/components/transition/PageTransition_2";
 
 export default function RootLayoutClient({children,}: {children: React.ReactNode;}) {
-    
+
   const [showTransitionComponent, setShowTransitionComponent] = useState(true);
   const [isContentHidden, setIsContentHidden] = useState(true);
 
