@@ -23,11 +23,14 @@ export default function UpdateRoomModal({ room, onClose, onUpdated }: Props) {
     room.users.map((user) => ({
       id: user.id,
       username: user.username,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      avatar: user.avatar,
+      firstName: user.firstName ?? "",
+      lastName: user.lastName ?? "",
+      avatar: user.avatar ?? "",
       email: "",
-    })),
+      age: 0,
+      gender: "",
+      role: "USER",
+    }))
   );
 
   const handleUpdate = async () => {
