@@ -104,7 +104,6 @@ export default function ChatRoomPage() {
 
     const msgData = {
       id: uuid(),
-      roomId,
       senderId: currentUser?.id || "",
       username: currentUser?.username || "You",
       firstName: currentUser?.firstName || "",
@@ -333,7 +332,7 @@ export default function ChatRoomPage() {
         roomId,
         content: cleanedMessage || textToSend,
         messageType: url ? "LINK" : "TEXT",
-        mediaUrl: url || null,
+        mediaUrl: url ?? undefined,
       }),
     });
 
@@ -390,7 +389,6 @@ export default function ChatRoomPage() {
 
       const msgData: ChatMessage = {
         id: uuid(),
-        roomId,
         senderId: currentUser?.id || "",
         username: currentUser?.username || "You",
         firstName: currentUser?.firstName || "",
@@ -430,7 +428,6 @@ export default function ChatRoomPage() {
 
       const msgData: ChatMessage = {
         id: uuid(),
-        roomId,
         senderId: currentUser?.id || "",
         username: currentUser?.username || "You",
         firstName: currentUser?.firstName || "",
