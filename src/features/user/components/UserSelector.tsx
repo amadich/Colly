@@ -157,9 +157,10 @@ export default function UserSelector({
               <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-black">
 
                 <Image
-                  src={user.avatar}
+                  src={user.avatar || "/assets/icons/avatar-homme.jpg"}
                   alt={user.username}
                   fill
+                  sizes="48px"
                   className="object-cover"
                 />
 

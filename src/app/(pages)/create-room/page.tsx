@@ -486,9 +486,10 @@ export default function CreateRoomPage() {
                   <div key={user.id} className="relative group">
                     <div className="relative w-9 h-9 rounded-xl overflow-hidden border-2 border-black bg-[#5da9ff]">
                       <Image
-                        src={user.avatar}
+                        src={user.avatar || "/assets/icons/avatar-homme.jpg"}
                         alt={user.username}
                         fill
+                        sizes="36px"
                         className="object-cover"
                       />
                     </div>
