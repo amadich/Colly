@@ -28,6 +28,9 @@ import RoomSwitcher from "@/features/chat/components/RoomSwitcher";
 import { uploadFile } from "@/features/chat/lib/upload";
 import { Send } from "@mynaui/icons-react";
 import { useAuthStore } from "@/features/auth/store/auth.store";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 type OnlineUser = {
   id: string;
@@ -90,6 +93,43 @@ export default function ChatRoomPage() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showRoomInfoMenu, setShowRoomInfoMenu] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [audioModalOpen, setAudioModalOpen] = useState(false);
+  const [audioUrl, setAudioUrl] = useState("");
+  const [audioTitle, setAudioTitle] = useState("");
+
+  const handleSendAudio = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!audioUrl.trim() || !socketRef.current) return;
+
+    const msgData = {
+      id: uuid(),
+      roomId,
+      senderId: currentUser?.id || "",
+      username: currentUser?.username || "You",
+      firstName: currentUser?.firstName || "",
+      lastName: currentUser?.lastName || "",
+      avatar: currentUser?.avatar || "",
+      content: audioTitle.trim() || "Shared Audio Track",
+      messageType: "AUDIO" as const,
+      mediaUrl: audioUrl.trim(),
+      createdAt: new Date().toISOString(),
+    };
+
+    socketRef.current.publish({
+      destination: "/app/chat.send",
+      body: JSON.stringify({
+        roomId,
+        content: audioTitle.trim() || "Shared Audio Track",
+        messageType: "AUDIO",
+        mediaUrl: audioUrl.trim(),
+      }),
+    });
+
+    setFrameContent(msgData);
+    setAudioUrl("");
+    setAudioTitle("");
+    setAudioModalOpen(false);
+  };
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -734,10 +774,67 @@ export default function ChatRoomPage() {
               onClick={() => videoInputRef.current?.click()}
             />
             <ControlButton
+              label="Share Audio"
+              onClick={() => setAudioModalOpen(true)}
+            />
+            <ControlButton
               label="Stickers / Emojis"
               onClick={() => setShowEmojiPicker(!showEmojiPicker)}
             />
           </div>
+
+          {/* AUDIO URL MODAL */}
+          <Dialog open={audioModalOpen} onOpenChange={setAudioModalOpen}>
+            <DialogContent className="max-w-md w-full border-4 border-black rounded-[28px] p-6 bg-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+              <DialogHeader>
+                <DialogTitle className="font-black text-xl flex items-center gap-2">
+                  🎵 Share Audio Track
+                </DialogTitle>
+                <DialogDescription className="text-xs font-bold text-gray-600">
+                  Enter a valid audio URL (.mp3, .wav, .ogg, etc.) for everyone in the room to hear.
+                </DialogDescription>
+              </DialogHeader>
+
+              <form onSubmit={handleSendAudio} className="flex flex-col gap-4 pt-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-black uppercase text-gray-700">Audio Title / Description</label>
+                  <Input
+                    value={audioTitle}
+                    onChange={(e) => setAudioTitle(e.target.value)}
+                    placeholder="e.g., Lofi Chill Beats 🎧"
+                    className="border-3 border-black rounded-xl font-bold text-sm h-11 bg-[#f7f7f7]"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-black uppercase text-gray-700">Audio Stream URL (.mp3 / .wav)</label>
+                  <Input
+                    value={audioUrl}
+                    onChange={(e) => setAudioUrl(e.target.value)}
+                    placeholder="https://example.com/audio.mp3"
+                    className="border-3 border-black rounded-xl font-bold text-sm h-11 bg-[#f7f7f7]"
+                    required
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    onClick={() => setAudioModalOpen(false)}
+                    className="border-3 border-black rounded-xl bg-gray-200 hover:bg-gray-300 text-black font-black"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="border-3 border-black rounded-xl bg-yellow-300 hover:bg-yellow-400 text-black font-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]"
+                  >
+                    Play Audio for Everyone 🎵
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
 
           <input
             ref={imageInputRef}

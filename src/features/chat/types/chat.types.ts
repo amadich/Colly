@@ -1,4 +1,4 @@
-export type MessageType = "TEXT" | "IMAGE" | "VIDEO" | "LINK" | "STICKER";
+export type MessageType = "TEXT" | "IMAGE" | "VIDEO" | "LINK" | "STICKER" | "AUDIO";
 
 export interface ChatMessage {
   id: string;
