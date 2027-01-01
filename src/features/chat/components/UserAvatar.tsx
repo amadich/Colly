@@ -16,6 +16,7 @@ import { sendFriendRequest } from "@/features/friends/lib/friends.api";
 import SuccessDialog from "@/components/feedback/SuccessDialog";
 import ErrorDialog from "@/components/feedback/ErrorDialog";
 import { useDmStore } from "@/features/chat/store/dm.store";
+import { useVoiceStore } from "../store/voice.store";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { useAuthStore } from "@/features/auth/store/auth.store";
@@ -57,6 +58,8 @@ export default function UserAvatar({
   const [errorOpen, setErrorOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const openDm = useDmStore((s) => s.openDm);
+  const speakingUsers = useVoiceStore((s) => s.speakingUsers);
+  const isSpeaking = speakingUsers.has(username);
 
   const isHidden = isFullscreenMode && alpha === 0;
 
@@ -137,8 +140,14 @@ export default function UserAvatar({
                 </motion.div>
               )}
 
+              {isSpeaking && (
+                <div className="absolute top-2 left-2 w-6 h-6 rounded-full bg-emerald-500 border-2 border-black flex items-center justify-center text-white text-[10px] font-black z-30 animate-bounce shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                  🎤
+                </div>
+              )}
+
               <div
-                className="
+                className={`
                   w-20
                   h-20
                   sm:w-28
@@ -154,7 +163,8 @@ export default function UserAvatar({
                   shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]
                   transition-transform
                   group-hover:scale-105
-                "
+                  ${isSpeaking ? "ring-4 ring-green-400 animate-pulse scale-105 shadow-[0_0_25px_rgba(74,222,128,0.9)]" : ""}
+                `}
               >
                 <Image
                   src={avatar}

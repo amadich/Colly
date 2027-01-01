@@ -23,6 +23,7 @@ import UserAvatar from "@/features/chat/components/UserAvatar";
 import FrameContent from "@/features/chat/components/FrameContent";
 import { ControlButton } from "@/features/chat/components/ChatBubble";
 import OnlineUsers from "@/features/chat/components/OnlineUsers";
+import VoiceChatBar from "@/features/chat/components/VoiceChatBar";
 import ChatHistory from "@/features/chat/components/ChatHistory";
 import RoomSwitcher from "@/features/chat/components/RoomSwitcher";
 import { uploadFile } from "@/features/chat/lib/upload";
@@ -473,6 +474,7 @@ export default function ChatRoomPage() {
       {frameScale !== "fullscreen" && (
         <div>
           <OnlineUsers users={onlineUsers} />
+          <VoiceChatBar roomId={roomId} socketRef={socketRef} />
 
           {/* ROOM INFO MENU & AUDIO TOGGLE */}
           <div className="absolute top-6 left-80 z-40 hidden md:flex items-center gap-2">
