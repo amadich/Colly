@@ -207,22 +207,21 @@ export default function ChatRoomPage() {
             ];
           });
 
-          if (currentUser) {
-            if (data.senderId !== currentUser.id && data.username !== currentUser.username) {
-              playNotificationSound();
-            }
-            if (data.messageType === "TEXT") {
-              const bubble: BubbleMessage = { ...data, bubbleId: uuid() };
-              setActiveBubbles((prev) => [...prev, bubble]);
-              setTimeout(() => {
-                setActiveBubbles((prev) =>
-                  prev.filter((b) => b.bubbleId !== bubble.bubbleId),
-                );
-              }, 4000);
-            } else {
-              if (data.senderId !== currentUser.id && data.username !== currentUser.username) {
-                setFrameContent(data);
-              }
+          const activeUser = useAuthStore.getState().user;
+          if (!activeUser || (data.senderId !== activeUser.id && data.username !== activeUser.username)) {
+            playNotificationSound();
+          }
+          if (data.messageType === "TEXT") {
+            const bubble: BubbleMessage = { ...data, bubbleId: uuid() };
+            setActiveBubbles((prev) => [...prev, bubble]);
+            setTimeout(() => {
+              setActiveBubbles((prev) =>
+                prev.filter((b) => b.bubbleId !== bubble.bubbleId),
+              );
+            }, 4000);
+          } else {
+            if (!activeUser || (data.senderId !== activeUser.id && data.username !== activeUser.username)) {
+              setFrameContent(data);
             }
           }
         },
