@@ -4,6 +4,7 @@ import { useState } from "react";
 import AuthProvider from "@/features/auth/providers/AuthProvider";
 import DevToolsBlocker from "@/components/security/DevToolsBlocker";
 import AudioProvider from "@/components/providers/AudioProvider";
+import DirectMessageListener from "@/components/providers/DirectMessageListener";
 import PageTransition2 from "@/components/transition/PageTransition_2";
 
 export default function RootLayoutClient({children,}: {children: React.ReactNode;}) {
@@ -30,7 +31,10 @@ export default function RootLayoutClient({children,}: {children: React.ReactNode
             }
           >
             <AuthProvider>
-              <AudioProvider>{children}</AudioProvider>
+              <AudioProvider>
+                <DirectMessageListener />
+                {children}
+              </AudioProvider>
             </AuthProvider>
           </div>
         </DevToolsBlocker>

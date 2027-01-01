@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChatMessage } from "../types/chat.types";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import {
   MessageSquare,
   X,
@@ -95,7 +96,8 @@ export default function ChatHistory({
               damping: 20,
             }}
             className="
-              w-96
+              w-[90vw]
+              max-w-md
               max-h-[75vh]
               overflow-y-auto
               bg-white
@@ -103,25 +105,27 @@ export default function ChatHistory({
               border-black
               rounded-[28px]
               shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]
-              p-6
+              p-4
+              sm:p-6
               origin-top-right
+              custom-scrollbar
             "
             ref={bottomRef}
           >
             {/* HEADER */}
-            <div className="mb-5 sticky top-0 bg-white pb-2 z-10 flex items-center justify-between">
+            <div className="mb-4 sticky top-0 bg-white pb-3 z-10 flex items-center justify-between border-b-3 border-dashed border-black">
               <div>
-                <h2 className="text-2xl font-black italic underline decoration-yellow-400">
+                <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight">
                   Chat History
                 </h2>
-                <p className="text-gray-500 font-bold uppercase text-xs tracking-widest">
+                <p className="text-gray-500 font-bold uppercase text-[10px] tracking-wider">
                   {messages.length} Room Messages
                 </p>
               </div>
             </div>
 
             {/* MESSAGES LIST */}
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3.5">
               {messages.map((message) => {
                 const isMedia = message.messageType !== "TEXT";
                 const isOwnMessage =
@@ -130,41 +134,65 @@ export default function ChatHistory({
                 return (
                   <motion.div
                     key={message.id}
-                    initial={{ opacity: 0, x: 20 }}
+                    initial={{ opacity: 0, x: 15 }}
                     animate={{ opacity: 1, x: 0 }}
                     onClick={() => currentFrame?.(message)}
                     className={`
-                      border-[3px]
+                      border-3
                       border-black
                       rounded-2xl
-                      p-4
+                      p-3.5
+                      sm:p-4
                       cursor-pointer
                       transition-all
-                      hover:-translate-y-1
+                      hover:-translate-y-0.5
                       shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]
                       active:shadow-none
-                      active:translate-x-1
-                      active:translate-y-1
+                      active:translate-x-0.5
+                      active:translate-y-0.5
                       relative
                       group
-                      ${isMedia ? "bg-[#d9ffd6]" : "bg-[#f7f7f7]"}
+                      ${isMedia ? "bg-[#d9ffd6]" : "bg-[#fcfcfc]"}
                     `}
                   >
-                    {/* MESSAGE TOP */}
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-black text-sm">
-                          {message.firstName} {message.lastName}
-                        </h3>
-                        {isOwnMessage && (
-                          <span className="px-1.5 py-0.5 rounded border border-black bg-black text-white text-[9px] font-black uppercase">
-                            You
+                    {/* MESSAGE TOP WITH AVATAR */}
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-black overflow-hidden bg-[#5da9ff] shrink-0 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                          {message.avatar ? (
+                            <Image
+                              src={message.avatar}
+                              alt={message.username || "User"}
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center font-black text-xs">
+                              {message.firstName?.[0] || "?"}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h3 className="font-black text-xs sm:text-sm truncate">
+                              {message.firstName} {message.lastName}
+                            </h3>
+                            {isOwnMessage && (
+                              <span className="px-1.5 py-0.5 rounded border border-black bg-black text-white text-[9px] font-black uppercase">
+                                You
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10px] font-bold text-gray-400 block truncate">
+                            @{message.username}
                           </span>
-                        )}
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold text-gray-400 bg-black/5 px-2 py-1 rounded-full">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[9px] font-bold text-gray-500 bg-black/5 px-2 py-0.5 rounded-full">
                           {new Date(message.createdAt).toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",
@@ -179,7 +207,7 @@ export default function ChatHistory({
                               className="p-1 rounded-lg border border-black bg-white hover:bg-gray-100 transition-colors cursor-pointer"
                               title="Message Actions"
                             >
-                              <MoreVertical size={14} strokeWidth={2.5} />
+                              <MoreVertical size={13} strokeWidth={2.5} />
                             </button>
                           </DropdownMenuTrigger>
 
@@ -188,25 +216,23 @@ export default function ChatHistory({
                             align="end"
                             className="border-3 border-black rounded-2xl bg-white p-2 min-w-44 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] z-[100]"
                           >
-                            {/* MESSAGE INFO / DETAILS */}
                             <DropdownMenuItem
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setInfoModalMessage(message);
                               }}
-                              className="rounded-xl cursor-pointer font-bold text-xs flex items-center gap-2 py-2.5 hover:bg-gray-100"
+                              className="rounded-xl cursor-pointer font-bold text-xs flex items-center gap-2 py-2 hover:bg-gray-100"
                             >
                               <Info size={14} />
                               <span>Message Info</span>
                             </DropdownMenuItem>
 
-                            {/* COPY TEXT */}
                             <DropdownMenuItem
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleCopy(message.id, message.content || message.mediaUrl || "");
                               }}
-                              className="rounded-xl cursor-pointer font-bold text-xs flex items-center gap-2 py-2.5 hover:bg-gray-100"
+                              className="rounded-xl cursor-pointer font-bold text-xs flex items-center gap-2 py-2 hover:bg-gray-100"
                             >
                               {copiedId === message.id ? (
                                 <Check size={14} className="text-emerald-600" />
@@ -216,7 +242,6 @@ export default function ChatHistory({
                               <span>{copiedId === message.id ? "Copied!" : "Copy Text"}</span>
                             </DropdownMenuItem>
 
-                            {/* RESEND MESSAGE */}
                             {onResendMessage && (
                               <DropdownMenuItem
                                 onClick={(e) => {
@@ -227,14 +252,13 @@ export default function ChatHistory({
                                     message.mediaUrl,
                                   );
                                 }}
-                                className="rounded-xl cursor-pointer font-bold text-xs flex items-center gap-2 py-2.5 hover:bg-gray-100"
+                                className="rounded-xl cursor-pointer font-bold text-xs flex items-center gap-2 py-2 hover:bg-gray-100"
                               >
                                 <RotateCw size={14} />
                                 <span>Resend Message</span>
                               </DropdownMenuItem>
                             )}
 
-                            {/* DELETE MESSAGE */}
                             {isOwnMessage && onDeleteMessage && (
                               <DropdownMenuItem
                                 onClick={(e) => {
@@ -243,7 +267,7 @@ export default function ChatHistory({
                                     onDeleteMessage(message.id);
                                   }
                                 }}
-                                className="rounded-xl cursor-pointer font-bold text-xs text-red-600 flex items-center gap-2 py-2.5 hover:bg-red-50"
+                                className="rounded-xl cursor-pointer font-bold text-xs text-red-600 flex items-center gap-2 py-2 hover:bg-red-50"
                               >
                                 <Trash2 size={14} />
                                 <span>Delete Message</span>
@@ -255,21 +279,26 @@ export default function ChatHistory({
                     </div>
 
                     {/* DYNAMIC CONTENT */}
-                    <div className="text-sm">
+                    <div className="text-xs sm:text-sm pl-11 sm:pl-12">
                       {message.messageType === "TEXT" && (
-                        <p className="text-gray-800 break-words font-medium">
+                        <p className="text-gray-900 break-words font-medium whitespace-pre-wrap leading-relaxed">
                           {message.content}
                         </p>
                       )}
 
                       {message.messageType === "IMAGE" && (
                         <div>
-                          <img
-                            src={message.mediaUrl}
-                            alt="shared"
-                            className="rounded-xl border-2 border-black mb-2 w-full object-cover h-32"
-                          />
-                          <p className="font-bold italic">{message.content}</p>
+                          <div className="relative w-full h-36 rounded-xl border-2 border-black overflow-hidden mb-2 bg-neutral-100">
+                            <Image
+                              src={message.mediaUrl || ""}
+                              alt="shared"
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                          {message.content && (
+                            <p className="font-bold italic text-xs">{message.content}</p>
+                          )}
                         </div>
                       )}
 
@@ -277,20 +306,27 @@ export default function ChatHistory({
                         <div>
                           <video
                             src={message.mediaUrl}
-                            className="rounded-xl border-2 border-black mb-2 w-full"
+                            className="rounded-xl border-2 border-black mb-2 w-full max-h-40 object-cover"
+                            controls
                           />
-                          <p className="font-bold">Video Shared</p>
+                          <p className="font-bold text-xs">Video Shared</p>
                         </div>
                       )}
 
                       {message.messageType === "LINK" && (
-                        <div className="space-y-1">
+                        <div className="space-y-1 bg-white p-2.5 rounded-xl border-2 border-black/10">
                           {message.content && (
                             <p className="font-medium">{message.content}</p>
                           )}
-                          <p className="font-black text-blue-600 underline break-all text-xs">
+                          <a
+                            href={message.mediaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-black text-blue-600 underline break-all text-xs block hover:text-blue-800"
+                          >
                             {message.mediaUrl}
-                          </p>
+                          </a>
                         </div>
                       )}
                     </div>
@@ -299,8 +335,8 @@ export default function ChatHistory({
               })}
 
               {messages.length === 0 && (
-                <div className="border-[3px] border-dashed border-black rounded-2xl py-10 text-center text-gray-400 font-black uppercase text-sm">
-                  Empty Waves...
+                <div className="border-3 border-dashed border-black rounded-2xl py-10 text-center text-gray-400 font-black uppercase text-xs">
+                  No messages in this room yet...
                 </div>
               )}
             </div>

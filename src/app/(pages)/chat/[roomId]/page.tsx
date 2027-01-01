@@ -187,7 +187,6 @@ export default function ChatRoomPage() {
         (message) => {
           const data: ChatMessage = JSON.parse(message.body);
           loadRooms();
-          playNotificationSound();
 
           setMessages((prev) => {
             if (prev.some((msg) => msg.id === data.id)) return prev;
@@ -199,7 +198,7 @@ export default function ChatRoomPage() {
             return [
               ...prev,
               {
-                id: data.id,
+                id: data.senderId || data.id,
                 username: data.username,
                 firstName: "",
                 lastName: "",
@@ -208,16 +207,23 @@ export default function ChatRoomPage() {
             ];
           });
 
-          if (data.messageType === "TEXT") {
-            const bubble: BubbleMessage = { ...data, bubbleId: uuid() };
-            setActiveBubbles((prev) => [...prev, bubble]);
-            setTimeout(() => {
-              setActiveBubbles((prev) =>
-                prev.filter((b) => b.bubbleId !== bubble.bubbleId),
-              );
-            }, 4000);
-          } else {
-            setFrameContent(data);
+          if (currentUser) {
+            if (data.senderId !== currentUser.id && data.username !== currentUser.username) {
+              playNotificationSound();
+            }
+            if (data.messageType === "TEXT") {
+              const bubble: BubbleMessage = { ...data, bubbleId: uuid() };
+              setActiveBubbles((prev) => [...prev, bubble]);
+              setTimeout(() => {
+                setActiveBubbles((prev) =>
+                  prev.filter((b) => b.bubbleId !== bubble.bubbleId),
+                );
+              }, 4000);
+            } else {
+              if (data.senderId !== currentUser.id && data.username !== currentUser.username) {
+                setFrameContent(data);
+              }
+            }
           }
         },
       );
@@ -292,6 +298,29 @@ export default function ChatRoomPage() {
         mediaUrl: url || null,
       }),
     });
+
+    if (currentUser) {
+      const bubble: BubbleMessage = {
+        id: uuid(),
+        senderId: currentUser.id,
+        username: currentUser.username,
+        firstName: currentUser.firstName,
+        lastName: currentUser.lastName,
+        avatar: currentUser.avatar,
+        content: cleanedMessage || textToSend,
+        messageType: url ? "LINK" : "TEXT",
+        mediaUrl: url || null,
+        createdAt: new Date().toISOString(),
+        bubbleId: uuid(),
+      };
+      setActiveBubbles((prev) => [...prev, bubble]);
+      setTimeout(() => {
+        setActiveBubbles((prev) =>
+          prev.filter((b) => b.bubbleId !== bubble.bubbleId),
+        );
+      }, 4000);
+    }
+
     if (textOverride === undefined) {
       setInputValue("");
     }
@@ -303,7 +332,7 @@ export default function ChatRoomPage() {
       messages.map((message) => [
         message.username,
         {
-          id: message.id,
+          id: message.senderId,
           username: message.username,
           firstName: message.firstName,
           lastName: message.lastName,

@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-
 import Image from "next/image";
-
 import { motion, AnimatePresence } from "framer-motion";
 import SuccessDialog from "@/components/feedback/SuccessDialog";
-
+import ErrorDialog from "@/components/feedback/ErrorDialog";
 import {
   Users,
   ChevronLeft,
@@ -15,15 +13,17 @@ import {
   User,
   Ban,
 } from "lucide-react";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
 import { sendFriendRequest } from "@/features/friends/lib/friends.api";
+import { useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api";
+import { useAuthStore } from "@/features/auth/store/auth.store";
+import { useDmStore } from "@/features/chat/store/dm.store";
 
 type OnlineUser = {
   id: string;
@@ -35,24 +35,49 @@ type OnlineUser = {
 
 type OnlineUsersProps = {
   users: OnlineUser[];
+  unreadSenders?: Set<string>;
+  onClearUnread?: (username: string) => void;
 };
 
-export default function OnlineUsers({ users }: OnlineUsersProps) {
+export default function OnlineUsers({ users, unreadSenders, onClearUnread }: OnlineUsersProps) {
+  const router = useRouter();
+  const currentUser = useAuthStore((s) => s.user);
   const [isExpanded, setIsExpanded] = useState(true);
   const [successOpen, setSuccessOpen] = useState(false);
+  const [successMsg, setSuccessMsg] = useState("Friend request sent successfully!");
+  const [errorOpen, setErrorOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const openDm = useDmStore((s) => s.openDm);
 
   // REMOVE DUPLICATES
   const uniqueUsers = Array.from(
     new Map(users.map((user) => [user.username, user])).values(),
   );
 
-  const handleAddFriend = async (userId: string) => {
+  const handleAddFriend = async (userId: string, username: string) => {
     try {
       await sendFriendRequest(userId);
-
+      setSuccessMsg(`Friend request sent to @${username}.`);
       setSuccessOpen(true);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
+      setErrorMessage(error?.message || "Something went wrong");
+      setErrorOpen(true);
+    }
+  };
+
+  const handleBlockUser = async (userId: string, username: string) => {
+    const confirmed = confirm(`Are you sure you want to block @${username}?`);
+    if (!confirmed) return;
+
+    try {
+      await apiFetch(`/users/block/${userId}`, { method: "POST" });
+      setSuccessMsg(`Successfully blocked @${username}.`);
+      setSuccessOpen(true);
+    } catch (error: any) {
+      console.error(error);
+      setErrorMessage(error?.message || "Something went wrong");
+      setErrorOpen(true);
     }
   };
 
@@ -110,7 +135,9 @@ export default function OnlineUsers({ users }: OnlineUsersProps) {
                 },
               }}
             >
-              {uniqueUsers.map((user) => (
+              {uniqueUsers.map((user) => {
+                const isSelf = currentUser?.id === user.id;
+                return (
                 <DropdownMenu key={user.username}>
                   <DropdownMenuTrigger asChild>
                     <motion.button
@@ -177,8 +204,11 @@ export default function OnlineUsers({ users }: OnlineUsersProps) {
 
                       {/* USER INFO */}
                       <div className="flex flex-col overflow-hidden text-left">
-                        <span className="font-black text-sm lowercase truncate">
-                          {user.firstName}
+                        <span className="font-black text-sm lowercase truncate flex items-center gap-1.5">
+                          {user.firstName || user.username}
+                          {isSelf && (
+                            <span className="text-[9px] font-black uppercase bg-black text-white px-1.5 py-0.5 rounded">You</span>
+                          )}
                         </span>
 
                         <span
@@ -207,45 +237,52 @@ export default function OnlineUsers({ users }: OnlineUsersProps) {
                       p-2
                       min-w-56
                       shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]
+                      z-[100]
                     "
                   >
-                    {/* ADD FRIEND */}
-                    <DropdownMenuItem
-                      onClick={() => handleAddFriend(user.id)}
-                      className="
-                        rounded-xl
-                        cursor-pointer
-                        font-bold
-                        flex
-                        items-center
-                        gap-2
-                        py-3
-                      "
-                    >
-                      <UserPlus size={16} />
+                    {!isSelf && (
+                      <>
+                        {/* ADD FRIEND */}
+                        <DropdownMenuItem
+                          onClick={() => handleAddFriend(user.id, user.username)}
+                          className="
+                            rounded-xl
+                            cursor-pointer
+                            font-bold
+                            flex
+                            items-center
+                            gap-2
+                            py-3
+                          "
+                        >
+                          <UserPlus size={16} />
+                          <span>Add Friend</span>
+                        </DropdownMenuItem>
 
-                      <span>Add Friend</span>
-                    </DropdownMenuItem>
-
-                    {/* MESSAGE */}
-                    <DropdownMenuItem
-                      className="
-                        rounded-xl
-                        cursor-pointer
-                        font-bold
-                        flex
-                        items-center
-                        gap-2
-                        py-3
-                      "
-                    >
-                      <MessageCircle size={16} />
-
-                      <span>Send Message</span>
-                    </DropdownMenuItem>
+                        {/* MESSAGE */}
+                        <DropdownMenuItem
+                          onClick={() => {
+                            openDm(user);
+                          }}
+                          className="
+                            rounded-xl
+                            cursor-pointer
+                            font-bold
+                            flex
+                            items-center
+                            gap-2
+                            py-3
+                          "
+                        >
+                          <MessageCircle size={16} />
+                          <span>Send Message</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
 
                     {/* PROFILE */}
                     <DropdownMenuItem
+                      onClick={() => router.push(`/profile/${user.id}`)}
                       className="
                         rounded-xl
                         cursor-pointer
@@ -257,30 +294,32 @@ export default function OnlineUsers({ users }: OnlineUsersProps) {
                       "
                     >
                       <User size={16} />
-
                       <span>View Profile</span>
                     </DropdownMenuItem>
 
-                    {/* BLOCK */}
-                    <DropdownMenuItem
-                      className="
-                        rounded-xl
-                        cursor-pointer
-                        font-bold
-                        text-red-500
-                        flex
-                        items-center
-                        gap-2
-                        py-3
-                      "
-                    >
-                      <Ban size={16} />
-
-                      <span>Block User</span>
-                    </DropdownMenuItem>
+                    {!isSelf && (
+                      /* BLOCK */
+                      <DropdownMenuItem
+                        onClick={() => handleBlockUser(user.id, user.username)}
+                        className="
+                          rounded-xl
+                          cursor-pointer
+                          font-bold
+                          text-red-500
+                          flex
+                          items-center
+                          gap-2
+                          py-3
+                        "
+                      >
+                        <Ban size={16} />
+                        <span>Block User</span>
+                      </DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
-              ))}
+              );
+              })}
 
               {/* EMPTY */}
               {uniqueUsers.length === 0 && (
@@ -324,6 +363,7 @@ export default function OnlineUsers({ users }: OnlineUsersProps) {
           shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]
           hover:bg-yellow-300
           transition-colors
+          cursor-pointer
         "
       >
         {isExpanded ? (
@@ -335,8 +375,15 @@ export default function OnlineUsers({ users }: OnlineUsersProps) {
       <SuccessDialog
         open={successOpen}
         onOpenChange={setSuccessOpen}
-        title="Friend Request Sent!"
-        description="Your friend request has been sent successfully. The student will receive a notification instantly."
+        title="Action Completed"
+        description={successMsg}
+      />
+
+      <ErrorDialog
+        open={errorOpen}
+        onOpenChange={setErrorOpen}
+        title="Cannot Complete Action"
+        description={errorMessage}
       />
     </div>
   );

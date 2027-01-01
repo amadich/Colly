@@ -2,6 +2,7 @@ export type MessageType = "TEXT" | "IMAGE" | "VIDEO" | "LINK" | "STICKER";
 
 export interface ChatMessage {
   id: string;
+  senderId: string;
   username: string;
   firstName: string;
   lastName: string;
