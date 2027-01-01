@@ -383,9 +383,12 @@ export default function ChatRoomPage() {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !socketRef.current) return;
+
     try {
       const uploaded = await uploadFile(file, "chat");
-      const msgData = {
+      const messageContent = inputValue.trim() || "Shared an image";
+
+      const msgData: ChatMessage = {
         id: uuid(),
         roomId,
         senderId: currentUser?.id || "",
@@ -393,7 +396,7 @@ export default function ChatRoomPage() {
         firstName: currentUser?.firstName || "",
         lastName: currentUser?.lastName || "",
         avatar: currentUser?.avatar || "",
-        content: inputValue || "Shared an image",
+        content: messageContent,
         messageType: "IMAGE",
         mediaUrl: uploaded.url,
         createdAt: new Date().toISOString(),
@@ -403,7 +406,7 @@ export default function ChatRoomPage() {
         destination: "/app/chat.send",
         body: JSON.stringify({
           roomId,
-          content: inputValue || "Shared an image",
+          content: messageContent,
           messageType: "IMAGE",
           mediaUrl: uploaded.url,
         }),
@@ -412,16 +415,20 @@ export default function ChatRoomPage() {
       setFrameContent(msgData);
       setInputValue("");
     } catch (error) {
-      console.error(error);
+      console.error("Image upload failed:", error);
+    } finally {
+      e.target.value = "";
     }
   };
 
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !socketRef.current) return;
+
     try {
       const uploaded = await uploadFile(file, "chat");
-      const msgData = {
+
+      const msgData: ChatMessage = {
         id: uuid(),
         roomId,
         senderId: currentUser?.id || "",
@@ -447,7 +454,9 @@ export default function ChatRoomPage() {
 
       setFrameContent(msgData);
     } catch (error) {
-      console.error(error);
+      console.error("Video upload failed:", error);
+    } finally {
+      e.target.value = "";
     }
   };
 
