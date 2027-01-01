@@ -347,7 +347,7 @@ export default function ChatRoomPage() {
         avatar: currentUser.avatar || "",
         content: cleanedMessage || textToSend,
         messageType: url ? "LINK" : "TEXT",
-        mediaUrl: url || null,
+        mediaUrl: url ?? undefined,
         createdAt: new Date().toISOString(),
         bubbleId: uuid(),
       };
