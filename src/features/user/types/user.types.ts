@@ -1,13 +1,11 @@
 export interface User {
   id: string;
-
   firstName: string;
-
   lastName: string;
-
   username: string;
-
   email: string;
-
-  avatar: string;
+  age: number;
+  gender: string;
+  role: string;
+  avatar?: string;
 }
