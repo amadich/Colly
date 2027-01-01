@@ -220,9 +220,7 @@ export default function ChatRoomPage() {
               );
             }, 4000);
           } else {
-            if (!activeUser || (data.senderId !== activeUser.id && data.username !== activeUser.username)) {
-              setFrameContent(data);
-            }
+            setFrameContent(data);
           }
         },
       );
@@ -346,6 +344,20 @@ export default function ChatRoomPage() {
     if (!file || !socketRef.current) return;
     try {
       const uploaded = await uploadFile(file, "chat");
+      const msgData = {
+        id: uuid(),
+        roomId,
+        senderId: currentUser?.id || "",
+        username: currentUser?.username || "You",
+        firstName: currentUser?.firstName || "",
+        lastName: currentUser?.lastName || "",
+        avatar: currentUser?.avatar || "",
+        content: inputValue || "Shared an image",
+        messageType: "IMAGE",
+        mediaUrl: uploaded.url,
+        createdAt: new Date().toISOString(),
+      };
+
       socketRef.current.publish({
         destination: "/app/chat.send",
         body: JSON.stringify({
@@ -355,6 +367,8 @@ export default function ChatRoomPage() {
           mediaUrl: uploaded.url,
         }),
       });
+
+      setFrameContent(msgData);
       setInputValue("");
     } catch (error) {
       console.error(error);
@@ -366,6 +380,20 @@ export default function ChatRoomPage() {
     if (!file || !socketRef.current) return;
     try {
       const uploaded = await uploadFile(file, "chat");
+      const msgData = {
+        id: uuid(),
+        roomId,
+        senderId: currentUser?.id || "",
+        username: currentUser?.username || "You",
+        firstName: currentUser?.firstName || "",
+        lastName: currentUser?.lastName || "",
+        avatar: currentUser?.avatar || "",
+        content: "Video shared",
+        messageType: "VIDEO",
+        mediaUrl: uploaded.url,
+        createdAt: new Date().toISOString(),
+      };
+
       socketRef.current.publish({
         destination: "/app/chat.send",
         body: JSON.stringify({
@@ -375,6 +403,8 @@ export default function ChatRoomPage() {
           mediaUrl: uploaded.url,
         }),
       });
+
+      setFrameContent(msgData);
     } catch (error) {
       console.error(error);
     }
