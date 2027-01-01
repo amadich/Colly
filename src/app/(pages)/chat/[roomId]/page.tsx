@@ -344,7 +344,7 @@ export default function ChatRoomPage() {
         username: currentUser.username,
         firstName: currentUser.firstName,
         lastName: currentUser.lastName,
-        avatar: currentUser.avatar,
+        avatar: currentUser.avatar || "",
         content: cleanedMessage || textToSend,
         messageType: url ? "LINK" : "TEXT",
         mediaUrl: url || null,

@@ -94,7 +94,7 @@ export default function VoiceChatBar({ roomId, socketRef }: VoiceChatBarProps) {
           track.enabled = !isMuted;
         });
 
-        addVoiceUser({ username: currentUser.username, avatar: currentUser.avatar });
+        addVoiceUser({ username: currentUser.username, avatar: currentUser.avatar || "" });
 
         const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
         audioContextRef.current = audioCtx;
@@ -126,7 +126,7 @@ export default function VoiceChatBar({ roomId, socketRef }: VoiceChatBarProps) {
         }, 300);
 
         // Announce join
-        sendSignal({ type: "JOIN", avatar: currentUser.avatar });
+        sendSignal({ type: "JOIN", avatar: currentUser.avatar || "" });
       } catch (err) {
         console.error("Microphone access error", err);
       }
@@ -312,7 +312,7 @@ export default function VoiceChatBar({ roomId, socketRef }: VoiceChatBarProps) {
             <div className="flex items-center -space-x-2 ml-1">
               {usersArray.map((u) => (
                 <div key={u.username} className="relative w-6 h-6 rounded-full border-2 border-black overflow-hidden bg-white">
-                  <Image src={u.avatar} alt={u.username} fill className="object-cover" />
+                  <Image src={u.avatar} alt={u.username} fill sizes="24px" className="object-cover" />
                 </div>
               ))}
             </div>
@@ -338,7 +338,7 @@ export default function VoiceChatBar({ roomId, socketRef }: VoiceChatBarProps) {
                 }`}
                 title={u.username}
               >
-                <Image src={u.avatar} alt={u.username} fill className="object-cover" />
+                <Image src={u.avatar} alt={u.username} fill sizes="28px" className="object-cover" />
               </div>
             );
           })}
