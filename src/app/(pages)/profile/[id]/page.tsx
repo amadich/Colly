@@ -151,7 +151,7 @@ export default function UserProfilePage() {
                       username: profileUser.username,
                       firstName: profileUser.firstName,
                       lastName: profileUser.lastName,
-                      avatar: profileUser.avatar,
+                      avatar: profileUser.avatar ?? "",
                     });
                   }
                 }}
