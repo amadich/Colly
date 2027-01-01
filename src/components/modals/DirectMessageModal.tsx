@@ -2,13 +2,14 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { Send, X, MessageCircle } from "lucide-react";
+import { Send, X, MessageCircle, Image as ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createChatSocket } from "@/features/chat/lib/chat.socket";
 import { useAuthStore } from "@/features/auth/store/auth.store";
 import { apiFetch } from "@/lib/api";
+import { uploadFile } from "@/features/chat/lib/upload";
 
 type DirectMessageModalProps = {
   open: boolean;
@@ -32,6 +33,7 @@ type PrivateMessage = {
   avatar: string;
   content: string;
   messageType: string;
+  mediaUrl?: string | null;
   createdAt: string;
 };
 
@@ -55,6 +57,7 @@ export default function DirectMessageModal({
   const [inputValue, setInputValue] = useState("");
   const socketRef = useRef<ChatSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const currentUser = useAuthStore((s) => s.user);
 
   // Load history via REST API
@@ -138,6 +141,34 @@ export default function DirectMessageModal({
     }
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !recipient?.id || !currentUser) return;
+
+    try {
+      const uploaded = await uploadFile(file, "chat");
+      const newMsg = await apiFetch<PrivateMessage>("/private-messages", {
+        method: "POST",
+        body: {
+          recipientId: recipient.id,
+          content: inputValue || "Shared an image",
+          messageType: "IMAGE",
+          mediaUrl: uploaded.url,
+        },
+      });
+
+      if (newMsg) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === newMsg.id)) return prev;
+          return [...prev, newMsg];
+        });
+      }
+      setInputValue("");
+    } catch (err) {
+      console.error("Failed to upload image in DM", err);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md w-full border-4 border-black rounded-[28px] p-0 bg-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] overflow-hidden">
@@ -185,7 +216,23 @@ export default function DirectMessageModal({
                     isMe ? "bg-[#5da9ff] text-black" : "bg-white text-black"
                   }`}
                 >
-                  {msg.content}
+                  {msg.messageType === "IMAGE" && msg.mediaUrl ? (
+                    <div className="flex flex-col gap-2">
+                      <div className="relative w-48 h-48 rounded-xl overflow-hidden border-2 border-black bg-black/5">
+                        <Image
+                          src={msg.mediaUrl}
+                          alt="Shared image"
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+                      {msg.content && msg.content !== "Shared an image" && (
+                        <span>{msg.content}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <span>{msg.content}</span>
+                  )}
                 </div>
                 <span className="text-[10px] font-bold text-gray-400 mt-1 px-1">
                   {new Date(msg.createdAt).toLocaleTimeString([], {
@@ -204,6 +251,21 @@ export default function DirectMessageModal({
           onSubmit={handleSend}
           className="p-3 border-t-4 border-black bg-white flex items-center gap-2"
         >
+          <button
+            type="button"
+            onClick={() => imageInputRef.current?.click()}
+            className="h-11 w-11 rounded-xl border-3 border-black bg-neutral-100 hover:bg-yellow-200 flex items-center justify-center text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] shrink-0 cursor-pointer transition-colors"
+            title="Upload Image"
+          >
+            <ImageIcon size={20} strokeWidth={2.5} />
+          </button>
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={handleImageUpload}
+          />
           <Input
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
