@@ -131,7 +131,7 @@ export default function SettingUser() {
         lastName,
         username,
         email,
-        age: age === "" ? undefined : Number(age),
+        age: age === "" ? 0 : Number(age),
         gender,
         bio,
         location,

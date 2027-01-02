@@ -44,6 +44,13 @@ export const authService = {
     email: string;
     age: number;
     gender: string;
+    bio?: string;
+    location?: string;
+    showEmail?: boolean;
+    showAgeGender?: boolean;
+    showRole?: boolean;
+    showBio?: boolean;
+    showLocation?: boolean;
     currentPassword?: string;
     newPassword?: string;
   }): Promise<User> {
