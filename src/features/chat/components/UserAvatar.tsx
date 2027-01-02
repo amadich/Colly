@@ -140,11 +140,11 @@ export default function UserAvatar({
                 </motion.div>
               )}
 
-              {isSpeaking && (
+              {/*{isSpeaking && (
                 <div className="absolute top-2 left-2 w-6 h-6 rounded-full bg-emerald-500 border-2 border-black flex items-center justify-center text-white text-[10px] font-black z-30 animate-bounce shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                  🎤
+
                 </div>
-              )}
+              )}*/}
 
               <div
                 className={`

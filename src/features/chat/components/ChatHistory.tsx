@@ -13,6 +13,7 @@ import {
   RotateCw,
   Info,
   Check,
+  Search,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -39,17 +40,49 @@ export default function ChatHistory({
   const [isOpen, setIsOpen] = useState(true);
   const [infoModalMessage, setInfoModalMessage] = useState<ChatMessage | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(10);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom when new messages arrive
+  // Filter messages based on search query
+  const filteredMessages = searchQuery.trim()
+    ? messages.filter((msg) => {
+        const query = searchQuery.toLowerCase();
+        const content = msg.content?.toLowerCase() || "";
+        const username = msg.username?.toLowerCase() || "";
+        const firstName = msg.firstName?.toLowerCase() || "";
+        const lastName = msg.lastName?.toLowerCase() || "";
+        const mediaUrl = msg.mediaUrl?.toLowerCase() || "";
+        return (
+          content.includes(query) ||
+          username.includes(query) ||
+          firstName.includes(query) ||
+          lastName.includes(query) ||
+          mediaUrl.includes(query)
+        );
+      })
+    : messages;
+
+  // Show maximum last 10 messages initially, with lazy loading for older messages
+  const displayedMessages = searchQuery.trim()
+    ? filteredMessages
+    : filteredMessages.slice(-visibleCount);
+
+  const hasMore = !searchQuery.trim() && visibleCount < messages.length;
+
+  const handleLoadMore = () => {
+    setVisibleCount((prev) => Math.min(prev + 10, messages.length));
+  };
+
+  // Auto-scroll to bottom when new messages arrive (and not searching)
   useEffect(() => {
-    if (isOpen) {
-      bottomRef.current?.scrollTo({
-        top: bottomRef.current.scrollHeight,
+    if (isOpen && !searchQuery.trim()) {
+      containerRef.current?.scrollTo({
+        top: containerRef.current.scrollHeight,
         behavior: "smooth",
       });
     }
-  }, [messages, isOpen]);
+  }, [messages.length, isOpen, searchQuery]);
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -110,7 +143,7 @@ export default function ChatHistory({
               origin-top-right
               custom-scrollbar
             "
-            ref={bottomRef}
+            ref={containerRef}
           >
             {/* HEADER */}
             <div className="mb-4 sticky top-0 bg-white pb-3 z-10 flex items-center justify-between border-b-3 border-dashed border-black">
@@ -119,14 +152,46 @@ export default function ChatHistory({
                   Chat History
                 </h2>
                 <p className="text-gray-500 font-bold uppercase text-[10px] tracking-wider">
-                  {messages.length} Room Messages
+                  {searchQuery ? `${filteredMessages.length} matching messages` : `${messages.length} Room Messages (Showing last ${Math.min(visibleCount, messages.length)})`}
                 </p>
               </div>
             </div>
 
+            {/* FILTER SEARCH INPUT */}
+            <div className="mb-4 relative">
+              <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-gray-500">
+                <Search size={16} strokeWidth={2.5} />
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search messages by keyword or user..."
+                className="w-full pl-9 pr-9 py-2.5 bg-neutral-50 border-3 border-black rounded-xl font-bold text-xs shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none focus:bg-white transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-black cursor-pointer"
+                  title="Clear search"
+                >
+                  <X size={14} strokeWidth={2.5} />
+                </button>
+              )}
+            </div>
+
             {/* MESSAGES LIST */}
             <div className="flex flex-col gap-3.5">
-              {messages.map((message) => {
+              {hasMore && (
+                <button
+                  onClick={handleLoadMore}
+                  className="w-full py-2.5 mb-1 rounded-xl border-3 border-black bg-yellow-200 hover:bg-yellow-300 text-black font-black text-xs transition-all cursor-pointer shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-0.5 active:translate-y-0.5"
+                >
+                  Load Previous Messages ({messages.length - visibleCount} older remaining)
+                </button>
+              )}
+
+              {displayedMessages.map((message) => {
                 const isMedia = message.messageType !== "TEXT";
                 const isOwnMessage =
                   currentUsername && message.username === currentUsername;
@@ -334,9 +399,9 @@ export default function ChatHistory({
                 );
               })}
 
-              {messages.length === 0 && (
+              {displayedMessages.length === 0 && (
                 <div className="border-3 border-dashed border-black rounded-2xl py-10 text-center text-gray-400 font-black uppercase text-xs">
-                  No messages in this room yet...
+                  {searchQuery ? "No matching messages found..." : "No messages in this room yet..."}
                 </div>
               )}
             </div>
