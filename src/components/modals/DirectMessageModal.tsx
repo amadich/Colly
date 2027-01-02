@@ -6,7 +6,6 @@ import { Send, X, MessageCircle, Image as ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { createChatSocket } from "@/features/chat/lib/chat.socket";
 import { useAuthStore } from "@/features/auth/store/auth.store";
 import { apiFetch } from "@/lib/api";
 import { uploadFile } from "@/features/chat/lib/upload";
@@ -37,17 +36,6 @@ type PrivateMessage = {
   createdAt: string;
 };
 
-type ChatSocket = {
-  activate: () => void;
-  deactivate: () => void;
-  publish: (params: { destination: string; body: string }) => void;
-  subscribe: (
-    destination: string,
-    callback: (message: { body: string }) => void,
-  ) => { unsubscribe: () => void };
-  onConnect: (() => void) | null;
-};
-
 export default function DirectMessageModal({
   open,
   onOpenChange,
@@ -55,12 +43,11 @@ export default function DirectMessageModal({
 }: DirectMessageModalProps) {
   const [messages, setMessages] = useState<PrivateMessage[]>([]);
   const [inputValue, setInputValue] = useState("");
-  const socketRef = useRef<ChatSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const currentUser = useAuthStore((s) => s.user);
 
-  // Load history via REST API
+  // Load history via REST API and poll / refresh periodically while open
   useEffect(() => {
     if (!open || !recipient?.id) return;
 
@@ -74,39 +61,10 @@ export default function DirectMessageModal({
     };
 
     fetchHistory();
+    const interval = setInterval(fetchHistory, 3000);
+
+    return () => clearInterval(interval);
   }, [open, recipient?.id]);
-
-  // WebSocket subscription for real-time messages
-  useEffect(() => {
-    if (!open || !currentUser) return;
-
-    const socket = createChatSocket() as unknown as ChatSocket;
-    let dmSub: { unsubscribe: () => void } | null = null;
-
-    socket.onConnect = () => {
-      dmSub = socket.subscribe(`/topic/user/${currentUser.id}/dm`, (msg) => {
-        const data: PrivateMessage = JSON.parse(msg.body);
-        if (
-          (data.senderId === recipient.id && data.recipientId === currentUser.id) ||
-          (data.senderId === currentUser.id && data.recipientId === recipient.id)
-        ) {
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === data.id)) return prev;
-            return [...prev, data];
-          });
-        }
-      });
-    };
-
-    socket.activate();
-    socketRef.current = socket;
-
-    return () => {
-      dmSub?.unsubscribe();
-      socket.deactivate();
-      socketRef.current = null;
-    };
-  }, [open, currentUser, recipient?.id]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
