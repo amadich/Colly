@@ -3,16 +3,22 @@
 import Image from "next/image";
 import ChatBubble from "./ChatBubble";
 import { BubbleMessage } from "../types/chat.types";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { UserPlus, MessageCircle, User, Ban } from "lucide-react";
+import { UserPlus, MessageCircle, User, Ban, Clock, Check, X, UserCheck } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { sendFriendRequest } from "@/features/friends/lib/friends.api";
+import {
+  sendFriendRequest,
+  getFriendshipStatus,
+  acceptFriendRequest,
+  rejectFriendRequest,
+  FriendshipStatus,
+} from "@/features/friends/lib/friends.api";
 import SuccessDialog from "@/components/feedback/SuccessDialog";
 import ErrorDialog from "@/components/feedback/ErrorDialog";
 import { useDmStore } from "@/features/chat/store/dm.store";
@@ -54,12 +60,22 @@ export default function UserAvatar({
   const currentUser = useAuthStore((s) => s.user);
   const isSelf = currentUser?.id === id;
   const [successOpen, setSuccessOpen] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("Friend request sent successfully!");
+  const [successMessage, setSuccessMessage] = useState("Action completed successfully!");
   const [errorOpen, setErrorOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const openDm = useDmStore((s) => s.openDm);
   const speakingUsers = useVoiceStore((s) => s.speakingUsers);
   const isSpeaking = speakingUsers.has(username);
+
+  const [friendship, setFriendship] = useState<FriendshipStatus>({ status: "NONE" });
+
+  useEffect(() => {
+    if (!isSelf && id) {
+      getFriendshipStatus(id)
+        .then((res) => setFriendship(res))
+        .catch(() => setFriendship({ status: "NONE" }));
+    }
+  }, [id, isSelf]);
 
   const isHidden = isFullscreenMode && alpha === 0;
 
@@ -68,9 +84,39 @@ export default function UserAvatar({
       await sendFriendRequest(id);
       setSuccessMessage(`Friend request sent to @${username}.`);
       setSuccessOpen(true);
+      const res = await getFriendshipStatus(id);
+      setFriendship(res);
     } catch (error: any) {
       console.error(error);
       setErrorMessage(error?.message || "Something went wrong");
+      setErrorOpen(true);
+    }
+  };
+
+  const handleAccept = async () => {
+    if (!friendship.requestId) return;
+    try {
+      await acceptFriendRequest(friendship.requestId);
+      setSuccessMessage(`You are now friends with @${username}! 🎉`);
+      setSuccessOpen(true);
+      const res = await getFriendshipStatus(id);
+      setFriendship(res);
+    } catch (error: any) {
+      console.error(error);
+      setErrorMessage(error?.message || "Failed to accept request");
+      setErrorOpen(true);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!friendship.requestId) return;
+    try {
+      await rejectFriendRequest(friendship.requestId);
+      const res = await getFriendshipStatus(id);
+      setFriendship(res);
+    } catch (error: any) {
+      console.error(error);
+      setErrorMessage(error?.message || "Failed to reject request");
       setErrorOpen(true);
     }
   };
@@ -140,12 +186,6 @@ export default function UserAvatar({
                 </motion.div>
               )}
 
-              {/*{isSpeaking && (
-                <div className="absolute top-2 left-2 w-6 h-6 rounded-full bg-emerald-500 border-2 border-black flex items-center justify-center text-white text-[10px] font-black z-30 animate-bounce shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-
-                </div>
-              )}*/}
-
               <div
                 className={`
                   w-20
@@ -186,7 +226,7 @@ export default function UserAvatar({
           <DropdownMenuContent
             side="bottom"
             align="center"
-            className="border-3 border-black rounded-2xl bg-white p-2 min-w-48 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] z-[100]"
+            className="border-3 border-black rounded-2xl bg-white p-2 min-w-52 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] z-[100]"
           >
             <div className="px-3 py-1.5 border-b-2 border-dashed border-black mb-1">
               <p className="font-black text-xs truncate flex items-center gap-1.5">
@@ -200,13 +240,51 @@ export default function UserAvatar({
 
             {!isSelf && (
               <>
-                <DropdownMenuItem
-                  onClick={handleAddFriend}
-                  className="rounded-xl cursor-pointer font-bold text-xs flex items-center gap-2 py-2.5 hover:bg-gray-100"
-                >
-                  <UserPlus size={15} />
-                  <span>Add Friend</span>
-                </DropdownMenuItem>
+                {friendship.status === "FRIENDS" && (
+                  <div className="px-3 py-2 text-xs font-black text-emerald-700 mb-1 flex items-center gap-2">
+                    <UserCheck size={14} />
+                    <span>You are Friends</span>
+                  </div>
+                )}
+
+                {friendship.status === "PENDING_SENT" && (
+                  <div className="px-3 py-2 text-xs font-black text-amber-700 mb-1 flex items-center gap-2">
+                    <Clock size={14} />
+                    <span>Request Pending</span>
+                  </div>
+                )}
+
+                {friendship.status === "PENDING_RECEIVED" && (
+                  <div className="flex flex-col gap-1.5 p-1 mb-1 bg-yellow-100 rounded-xl border-2 border-black">
+                    <span className="text-[10px] font-black uppercase text-center text-black">Friend Request</span>
+                    <div className="flex items-center gap-1.5">
+                      <DropdownMenuItem
+                        onClick={handleAccept}
+                        className="flex-1 rounded-lg cursor-pointer font-bold text-xs bg-[#4ade80] text-black hover:bg-[#38bdf8] flex items-center justify-center gap-1 py-2 border border-black"
+                      >
+                        <Check size={14} strokeWidth={3} />
+                        <span>Accept</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={handleReject}
+                        className="flex-1 rounded-lg cursor-pointer font-bold text-xs bg-red-300 text-black hover:bg-red-400 flex items-center justify-center gap-1 py-2 border border-black"
+                      >
+                        <X size={14} strokeWidth={3} />
+                        <span>Reject</span>
+                      </DropdownMenuItem>
+                    </div>
+                  </div>
+                )}
+
+                {friendship.status === "NONE" && (
+                  <DropdownMenuItem
+                    onClick={handleAddFriend}
+                    className="rounded-xl cursor-pointer font-bold text-xs flex items-center gap-2 py-2.5 hover:bg-gray-100"
+                  >
+                    <UserPlus size={15} />
+                    <span>Add Friend</span>
+                  </DropdownMenuItem>
+                )}
 
                 <DropdownMenuItem
                   onClick={() => openDm({ id, username, firstName, lastName, avatar })}

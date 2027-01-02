@@ -26,7 +26,7 @@ import {
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-import { Camera, User, Mail, Lock } from "@mynaui/icons-react";
+import { Camera, User, Mail, Lock, MapPin, FileText, Eye, EyeOff } from "@mynaui/icons-react";
 
 import { useAuthStore } from "@/features/auth/store/auth.store";
 
@@ -42,6 +42,14 @@ export default function SettingUser() {
   const [email, setEmail] = useState(user?.email || "");
   const [age, setAge] = useState(user?.age || "");
   const [gender, setGender] = useState(user?.gender || "");
+  const [bio, setBio] = useState(user?.bio || "");
+  const [location, setLocation] = useState(user?.location || "");
+
+  const [showEmail, setShowEmail] = useState(user?.showEmail ?? true);
+  const [showAgeGender, setShowAgeGender] = useState(user?.showAgeGender ?? true);
+  const [showRole, setShowRole] = useState(user?.showRole ?? true);
+  const [showBio, setShowBio] = useState(user?.showBio ?? true);
+  const [showLocation, setShowLocation] = useState(user?.showLocation ?? true);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -82,7 +90,13 @@ export default function SettingUser() {
         email,
         age: Number(age),
         gender,
-
+        bio,
+        location,
+        showEmail,
+        showAgeGender,
+        showRole,
+        showBio,
+        showLocation,
         currentPassword: currentPassword || undefined,
         newPassword: newPassword || undefined,
       });
@@ -90,7 +104,7 @@ export default function SettingUser() {
       setUser(updatedUser);
 
       window.location.href = "/";
-      
+
     } catch (error) {
       console.error(error);
 
@@ -106,13 +120,13 @@ export default function SettingUser() {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="bg-muted max-w-2xl p-6">
+      <DialogContent className="bg-muted max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
         <DialogTitle className="text-xl font-semibold">
           Account Settings
         </DialogTitle>
 
         <DialogDescription className="text-muted-foreground text-sm">
-          Manage your account information, profile picture, and password.
+          Manage your account information, profile details, privacy preferences, and password.
         </DialogDescription>
 
         <div className="space-y-6">
@@ -236,7 +250,7 @@ export default function SettingUser() {
             <div className="space-y-2">
               <Label>Gender</Label>
 
-              <Select defaultValue={gender} onValueChange={setGender}>
+              <Select value={gender} onValueChange={setGender}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select gender" />
                 </SelectTrigger>
@@ -246,6 +260,64 @@ export default function SettingUser() {
                   <SelectItem value="F">Female</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            {/* LOCATION */}
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="location">Location</Label>
+              <div className="relative">
+                <MapPin className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <Input
+                  id="location"
+                  className="pl-9"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="e.g. Paris, France"
+                />
+              </div>
+            </div>
+
+            {/* BIO */}
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="bio">About Me / Bio</Label>
+              <div className="relative">
+                <FileText className="text-muted-foreground absolute top-3 left-3 size-4" />
+                <textarea
+                  id="bio"
+                  className="w-full pl-9 pr-3 py-2 border rounded-md text-sm bg-background min-h-20 focus:outline-none focus:ring-2 focus:ring-ring"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Write something about yourself..."
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* PRIVACY PREFERENCES */}
+          <div className="space-y-4 rounded-xl border p-4">
+            <h4 className="font-medium">Profile Privacy Settings (Show / Hide Details)</h4>
+            <p className="text-xs text-muted-foreground">Choose what information is visible to other users on your profile page.</p>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              {[
+                { label: "Show Email", value: showEmail, setter: setShowEmail },
+                { label: "Show Age & Gender", value: showAgeGender, setter: setShowAgeGender },
+                { label: "Show Role", value: showRole, setter: setShowRole },
+                { label: "Show Bio", value: showBio, setter: setShowBio },
+                { label: "Show Location", value: showLocation, setter: setShowLocation },
+              ].map((item, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => item.setter(!item.value)}
+                  className="flex items-center justify-between p-2.5 rounded-lg border bg-background cursor-pointer hover:bg-muted/50"
+                >
+                  <span className="text-xs font-medium">{item.label}</span>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2">
+                    {item.value ? <Eye className="size-4 text-emerald-600" /> : <EyeOff className="size-4 text-muted-foreground" />}
+                    <span className="ml-1.5 text-xs">{item.value ? "Visible" : "Hidden"}</span>
+                  </Button>
+                </div>
+              ))}
             </div>
           </div>
 
